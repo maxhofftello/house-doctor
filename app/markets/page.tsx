@@ -72,7 +72,7 @@ export default function Markets() {
           </select>
         </label>
         <label className="flex items-center gap-2 pb-2">
-          <input type="checkbox" checked={realRent} onChange={(e) => setRealRent(e.target.checked)} className="h-4 w-4 accent-[#2fbf71]" />
+          <input type="checkbox" checked={realRent} onChange={(e) => setRealRent(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent)]" />
           Only ZIPs with real Zillow rent data
         </label>
       </section>

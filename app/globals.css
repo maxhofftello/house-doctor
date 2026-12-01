@@ -1,22 +1,77 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. Light is the default (a clean financial-report look); dark follows the OS setting.
+ * Every color in the app reads one of these, including the charts.
+ */
 @theme {
-  --color-bg: #0b0d10;
-  --color-surface: #12151a;
-  --color-elevated: #191d24;
-  --color-line: #262b34;
-  --color-fg: #f2f4f7;
-  --color-sub: #a7afbd;
-  --color-muted: #8a93a3;
-  --color-accent: #2fbf71;
-  --color-up: #2fbf71;
-  --color-down: #f0645a;
+  --color-bg: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-elevated: #eef0f3;
+  --color-line: #e2e5ea;
+  --color-fg: #0d1117;
+  --color-sub: #4b5363;
+  --color-muted: #6b7382;
+  --color-accent: #0a7a50;
+  --color-accent-soft: #e6f4ee;
+  --color-up: #0a7a50;
+  --color-down: #c23a31;
+  --color-warn: #a86a00;
+  --color-orange: #c2560c;
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+  /* chart + series colors (validated categorical palette, light steps) */
+  --c-blue: #257de0;
+  --c-orange: #f47230;
+  --c-teal: #00a383;
+  --c-gold: #d99400;
+  --c-pink: #d9578f;
+  --c-green: #0a8a3e;
+  --c-violet: #6a4ce2;
+  --c-red: #e04344;
+  --chart-grid: #e8ebef;
+  --chart-axis: #7a8291;
+  --bar-neutral: #b8bfca;
+  --hover: #0d11170a;
+  --shadow: 0 1px 2px #0d11170d, 0 1px 1px #0d111708;
+  --shadow-lg: 0 12px 32px -12px #0d111726, 0 2px 6px #0d11170d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-bg: #0b0d11;
+    --color-surface: #13161c;
+    --color-elevated: #1a1e26;
+    --color-line: #252a33;
+    --color-fg: #eef1f5;
+    --color-sub: #a9b1be;
+    --color-muted: #8a93a3;
+    --color-accent: #34c483;
+    --color-accent-soft: #10291f;
+    --color-up: #34c483;
+    --color-down: #f0675d;
+    --color-warn: #e3a72c;
+    --color-orange: #f08a5d;
+    --c-blue: #338ced;
+    --c-orange: #e76624;
+    --c-teal: #00a888;
+    --c-gold: #d28e05;
+    --c-pink: #e24d8b;
+    --c-green: #0aac23;
+    --c-violet: #9887ef;
+    --c-red: #eb6263;
+    --chart-grid: #232831;
+    --chart-axis: #8a93a3;
+    --bar-neutral: #5b6475;
+    --hover: #ffffff0d;
+    --shadow: 0 0 0 transparent;
+    --shadow-lg: 0 12px 32px -12px #00000080;
+  }
 }
 
 html,
@@ -28,14 +83,24 @@ body {
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+/* Cards lift slightly off the page. */
+.bg-surface {
+  box-shadow: var(--shadow);
 }
 
 .num {
   font-variant-numeric: tabular-nums;
 }
 
+input[type="number"]::-webkit-inner-spin-button {
+  opacity: 0.4;
+}
+
 ::selection {
-  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 25%, transparent);
 }
 
 :focus-visible {
@@ -43,7 +108,7 @@ body {
   outline-offset: 2px;
 }
 
-/* Printed / saved-as-PDF reports: light paper colors. */
+/* Printed / saved-as-PDF reports: paper colors. */
 @media print {
   :root {
     color-scheme: light;
@@ -54,6 +119,7 @@ body {
     --color-fg: #111827;
     --color-sub: #374151;
     --color-muted: #6b7280;
+    --shadow: none;
   }
   section {
     break-inside: avoid;

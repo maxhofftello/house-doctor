@@ -181,7 +181,7 @@ function Report({ a, holdings, profiles, lookback, shock, setShock }: { a: Analy
               <div key={s.id} className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_6.5rem] items-center gap-3 text-sm max-sm:grid-cols-[minmax(0,1fr)_6rem]">
                 <span className="max-sm:col-span-2" title={s.note}>{s.name}{s.proxied.length > 0 && <span className="text-muted"> *</span>}</span>
                 <div className="relative h-6 rounded bg-bg">
-                  <div className="absolute inset-y-0 left-0 rounded" style={{ width: `${(Math.abs(Math.min(s.pct, 0)) / scale) * 100}%`, background: "#f0645a" }} />
+                  <div className="absolute inset-y-0 left-0 rounded" style={{ width: `${(Math.abs(Math.min(s.pct, 0)) / scale) * 100}%`, background: "var(--color-down)" }} />
                   {s.market != null && <div className="absolute inset-y-[-3px] w-0.5 bg-sub" style={{ left: `${(Math.abs(Math.min(s.market, 0)) / scale) * 100}%` }} title={`S&P 500 ${signedPct(s.market)}`} />}
                   {s.pct > 0 && <span className="absolute left-1 top-0.5 text-xs text-up">gained</span>}
                 </div>
@@ -197,7 +197,7 @@ function Report({ a, holdings, profiles, lookback, shock, setShock }: { a: Analy
             <span>What if the S&P 500 fell <span className="num">{Math.abs(shock)}%</span> tomorrow?</span>
             <span className="num text-lg"><b className="text-down">{money(hypo.loss)}</b> <span className="text-sm text-muted">{signedPct(hypo.loss / r.total, 1)}</span></span>
           </label>
-          <input id="shock" type="range" min={-50} max={-5} step={5} value={shock} onChange={(e) => setShock(Number(e.target.value))} className="mt-3 w-full accent-[#f0645a] print:hidden" />
+          <input id="shock" type="range" min={-50} max={-5} step={5} value={shock} onChange={(e) => setShock(Number(e.target.value))} className="mt-3 w-full accent-[var(--color-down)] print:hidden" />
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-sub">
             {hypo.perHolding.sort((x, y) => x.change - y.change).map((h) => <span key={h.symbol} className="num"><b className="font-mono text-fg">{h.symbol}</b> {money(h.change)}</span>)}
           </div>
@@ -234,7 +234,7 @@ function Report({ a, holdings, profiles, lookback, shock, setShock }: { a: Analy
           </p>
           <div className="mt-3 flex flex-wrap gap-3 text-sm">
             <span className="rounded-lg border border-line px-3 py-1.5"><b className="num">{backtest.breaches}</b> breaches in {backtest.days.length} days</span>
-            <span className={`rounded-lg px-3 py-1.5 font-medium ${backtest.zone === "green" ? "bg-up/15 text-up" : backtest.zone === "yellow" ? "bg-[#d28e05]/20 text-[#e0a526]" : "bg-down/15 text-down"}`}>
+            <span className={`rounded-lg px-3 py-1.5 font-medium ${backtest.zone === "green" ? "bg-up/15 text-up" : backtest.zone === "yellow" ? "bg-warn/15 text-warn" : "bg-down/15 text-down"}`}>
               Basel traffic light: {backtest.zone === "green" ? "Green ✓" : backtest.zone === "yellow" ? "Yellow ⚠" : "Red ✕"}
             </span>
             <span className={`rounded-lg px-3 py-1.5 ${backtest.kupiecPass ? "bg-up/15 text-up" : "bg-down/15 text-down"}`}>
@@ -282,7 +282,7 @@ function Exposure({ holdings, profiles }: { holdings: Holding[]; profiles: Profi
         <>
           <Bars title="Asset class" rows={rows(classes)} />
           {Object.keys(sectors).length > 0 && <Bars title="Stock sectors (share of total portfolio)" rows={rows(sectors).slice(0, 8)} />}
-          {top && top[1] > 0.35 && <p className="mt-3 text-sm text-[#e0a526]">Concentration: {pct(top[1], 0)} of the whole portfolio is in {top[0]}.</p>}
+          {top && top[1] > 0.35 && <p className="mt-3 text-sm text-warn">Concentration: {pct(top[1], 0)} of the whole portfolio is in {top[0]}.</p>}
           {unknown > 0.001 && <p className="mt-2 text-xs text-muted">{pct(unknown, 0)} couldn&apos;t be classified.</p>}
         </>
       )}
@@ -298,7 +298,7 @@ function Bars({ title, rows }: { title: string; rows: [string, number][] }) {
         {rows.map(([k, v]) => (
           <div key={k} className="grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_3rem] items-center gap-3 text-sm">
             <span className="truncate">{k}</span>
-            <div className="h-2.5 rounded bg-bg"><div className="h-2.5 rounded bg-[#338ced]" style={{ width: `${Math.min(1, v) * 100}%` }} /></div>
+            <div className="h-2.5 rounded bg-bg"><div className="h-2.5 rounded bg-[var(--c-blue)]" style={{ width: `${Math.min(1, v) * 100}%` }} /></div>
             <span className="num text-right text-sub">{pct(v, 0)}</span>
           </div>
         ))}

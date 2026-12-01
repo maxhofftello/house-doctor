@@ -16,7 +16,7 @@ const PRESETS: Option[] = [
   { id: "bonds", name: "Bonds", what: "US investment-grade bonds (AGG)", symbols: ["AGG"], weights: [1] },
   { id: "gold", name: "Gold", what: "Gold bullion fund (GLD)", symbols: ["GLD"], weights: [1] },
 ];
-const COLORS: Record<string, string> = { rental: "#2fbf71", spy: "#338ced", qqq: "#9887ef", "6040": "#00a888", bonds: "#d28e05", gold: "#e2b04d", custom: "#e24d8b" };
+const COLORS: Record<string, string> = { rental: "var(--color-accent)", spy: "var(--c-blue)", qqq: "var(--c-violet)", "6040": "var(--c-teal)", bonds: "var(--c-gold)", gold: "var(--c-orange)", custom: "var(--c-pink)" };
 
 type Series = { symbol: string; dates: string[]; close: number[]; error?: string };
 
@@ -148,7 +148,7 @@ export default function Compare() {
           ))}
           {!results.length && <p className="py-6 text-center text-sub">{loading ? "Loading real price history…" : "Pick at least one option to compare."}</p>}
         </div>
-        <p className="mt-4 text-xs text-muted">Thin bar: 90% of outcomes (5th to 95th percentile). Thick bar: the middle half. White tick: typical (median). Gray line: break even.</p>
+        <p className="mt-4 text-xs text-muted">Thin bar: 90% of outcomes (5th to 95th percentile). Thick bar: the middle half. Dark tick: typical (median). Gray line: break even.</p>
       </section>
 
       {results.length > 0 && (

@@ -88,7 +88,7 @@ function Analyze() {
           {zip ? <p className="text-sm text-sub">{zip.county}{zip.metro ? ` · ${zip.metro}` : ""}</p>
             : zipParam ? <p className="text-sm text-down">No Zillow data for {zipParam}. Using example numbers; enter the property&apos;s price and rent below.</p> : null}
           {zip?.rent && zip.value && (zip.rent > 15000 || (zip.value > 500000 && zip.rent / zip.value > 0.02)) && (
-            <p className="mt-1 text-sm text-[#e0a526]">Zillow&apos;s rent figure here looks unusual (often seasonal vacation rentals). Check real year-round listings and replace the rent below.</p>
+            <p className="mt-1 text-sm text-warn">Zillow&apos;s rent figure here looks unusual (often seasonal vacation rentals). Check real year-round listings and replace the rent below.</p>
           )}
         </div>
         {zip && <MarketChips z={zip} rate={rateInfo} />}
@@ -217,7 +217,7 @@ function Results({ i, zip }: { i: Inputs; zip: ZipData | null }) {
     : sim.pLoss > 0.3 ? { label: "High risk", tone: "orange", text: "It cash flows on paper, but too many realistic futures lose money." }
     : m.cashOnCash >= 0.08 && sim.pLoss < 0.1 && m.dscr >= 1.25 ? { label: "Strong deal", tone: "green", text: "Solid cash return with room for things to go wrong." }
     : { label: "Thin margins", tone: "yellow", text: "It works, but there isn't much cushion if things go wrong." };
-  const toneCls = { red: "border-down/50 bg-down/10 text-down", orange: "border-[#e76624]/50 bg-[#e76624]/10 text-[#f08a5d]", green: "border-up/50 bg-up/10 text-up", yellow: "border-[#d28e05]/50 bg-[#d28e05]/10 text-[#e0a526]" }[verdict.tone];
+  const toneCls = { red: "border-down/40 bg-down/10 text-down", orange: "border-orange/40 bg-orange/10 text-orange", green: "border-up/40 bg-up/10 text-up", yellow: "border-warn/40 bg-warn/10 text-warn" }[verdict.tone];
 
   const valueGain = p.sale.price - i.price - p.sale.costs;
   const paydown = p.loan - p.sale.payoff;
@@ -366,7 +366,7 @@ function Results({ i, zip }: { i: Inputs; zip: ZipData | null }) {
           <div className="mt-3 grid gap-6 lg:grid-cols-2">
             <div>
               <h3 className="text-sm text-sub">Typical home value</h3>
-              <HistoryChart rows={zip.valueHistory} color="#338ced" label="Home value"
+              <HistoryChart rows={zip.valueHistory} color="var(--c-blue)" label="Home value"
                 markers={zip.crash2008 ? [{ at: nearestQuarter(zip.valueHistory, zip.crash2008.peak), text: "2008 peak" }, { at: nearestQuarter(zip.valueHistory, zip.crash2008.trough), text: "bottom" }] : []} />
               {zip.crash2008 && (
                 <p className="text-sm text-sub">
@@ -379,7 +379,7 @@ function Results({ i, zip }: { i: Inputs; zip: ZipData | null }) {
             {zip.rentHistory.length > 0 ? (
               <div>
                 <h3 className="text-sm text-sub">Typical rent</h3>
-                <HistoryChart rows={zip.rentHistory} color="#2fbf71" label="Rent" />
+                <HistoryChart rows={zip.rentHistory} color="var(--color-accent)" label="Rent" />
                 {zip.rent1y != null && <p className="text-sm text-sub">Rent changed {signedPct(zip.rent1y)} over the last year.</p>}
               </div>
             ) : (
@@ -418,13 +418,13 @@ function Waterfall({ m }: { m: ReturnType<typeof metrics>["monthly"] }) {
       {rows.map(([k, v]) => (
         <div key={k} className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_4.75rem] sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_6rem] items-center gap-3 text-sm">
           <span className="truncate text-sub">{k}</span>
-          <div className="h-3 rounded bg-bg"><div className="h-3 rounded" style={{ width: `${Math.min(100, (Math.abs(v) / max) * 100)}%`, background: v >= 0 ? "#338ced" : "#5b6475" }} /></div>
+          <div className="h-3 rounded bg-bg"><div className="h-3 rounded" style={{ width: `${Math.min(100, (Math.abs(v) / max) * 100)}%`, background: v >= 0 ? "var(--c-blue)" : "var(--bar-neutral)" }} /></div>
           <span className="num text-right">{signedMoney(v)}</span>
         </div>
       ))}
       <div className="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_4.75rem] sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_6rem] items-center gap-3 border-t border-line pt-2 text-sm font-semibold">
         <span>Cash flow</span>
-        <div className="h-3 rounded bg-bg"><div className="h-3 rounded" style={{ width: `${Math.min(100, (Math.abs(m.cashFlow) / max) * 100)}%`, background: m.cashFlow >= 0 ? "#2fbf71" : "#f0645a" }} /></div>
+        <div className="h-3 rounded bg-bg"><div className="h-3 rounded" style={{ width: `${Math.min(100, (Math.abs(m.cashFlow) / max) * 100)}%`, background: m.cashFlow >= 0 ? "var(--color-accent)" : "var(--color-down)" }} /></div>
         <span className={`num text-right ${m.cashFlow >= 0 ? "text-up" : "text-down"}`}>{signedMoney(m.cashFlow)}</span>
       </div>
     </div>

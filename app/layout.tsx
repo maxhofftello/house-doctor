@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { Logo } from "@/components/logo";
+import { Nav } from "@/components/nav";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,34 +11,25 @@ export const metadata: Metadata = {
   description: "Analyze rental properties, screen 28,000 US ZIP codes, run bank-style risk reports on stock portfolios, and compare real estate against stocks, bonds and gold with real data.",
 };
 
-const NAV = [
-  ["/analyze", "Rental analyzer"],
-  ["/markets", "Markets"],
-  ["/portfolio", "Portfolio risk"],
-  ["/compare", "Compare"],
-  ["/deals", "My deals"],
-] as const;
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body className="min-h-dvh">
-        <header className="border-b border-line print:hidden">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 sm:px-6">
-            <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              <svg aria-hidden width="26" height="26" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#2fbf71" /><path d="M6 14l7-6 7 6v6H6z" fill="#0b0d10" /><path d="M11 20v-4h4v4" fill="#2fbf71" /></svg>
+        <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-md print:hidden">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+            <Link href="/" className="flex items-center gap-2.5 text-[17px] font-semibold tracking-tight">
+              <Logo />
               Underwrite
             </Link>
-            <nav className="-mx-1 flex max-w-full items-center gap-0.5 overflow-x-auto text-sm">
-              {NAV.map(([href, label]) => (
-                <Link key={href} href={href} className="shrink-0 rounded-md px-2.5 py-1.5 text-sub hover:bg-surface hover:text-fg">{label}</Link>
-              ))}
-            </nav>
+            <Nav />
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
-        <footer className="mx-auto max-w-6xl px-4 pb-8 text-xs text-muted sm:px-6 print:hidden">
-          Data: Zillow Home Value &amp; Observed Rent Indexes, Freddie Mac mortgage rates, Yahoo Finance market prices. Estimates for research, not financial advice; verify numbers before you invest.
+        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">{children}</main>
+        <footer className="border-t border-line print:hidden">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-muted sm:px-6">
+            <span className="flex items-center gap-2 font-medium text-sub"><Logo /> Underwrite</span>
+            <span className="max-w-2xl">Data: Zillow Home Value &amp; Observed Rent Indexes, Freddie Mac mortgage rates, Yahoo Finance market prices. Estimates for research, not financial advice; verify numbers before you invest.</span>
+          </div>
         </footer>
       </body>
     </html>

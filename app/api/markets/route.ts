@@ -34,7 +34,7 @@ export async function GET(req: Request) {
   const realRent = q.get("realRent") === "1";
   const down = Math.min(100, Math.max(3, Number(q.get("down")) || 25));
   const sort = SORTS[q.get("sort") ?? "cashflow"] ? (q.get("sort") ?? "cashflow") : "cashflow";
-  const limit = Math.min(500, Math.max(10, Number(q.get("limit")) || 100));
+  const limit = Math.min(500, Math.max(1, Number(q.get("limit")) || 100));
   const rate = LATEST[1]!;
 
   let positive = 0;

@@ -7,8 +7,8 @@ import { bigMoney, money, pct } from "@/lib/market-format";
 
 export type LineSpec = { key: string; color: string; dashed?: boolean };
 
-const axis = { stroke: "#8a93a3", fontSize: 12, tickLine: false, axisLine: false } as const;
-const tipStyle = { background: "#191d24", border: "1px solid #262b34", borderRadius: 8, fontSize: 13 } as const;
+const axis = { stroke: "var(--chart-axis)", fontSize: 12, tickLine: false, axisLine: false } as const;
+const tipStyle = { background: "var(--color-surface)", border: "1px solid var(--color-line)", borderRadius: 10, fontSize: 13, color: "var(--color-fg)", boxShadow: "var(--shadow-lg)" } as const;
 
 /** Thin a long daily series to about `max` points so charts stay fast; always keeps the last point. */
 export function thin<T>(rows: T[], max = 500): T[] {
@@ -36,10 +36,10 @@ export function TimeChart({ rows, lines, format, height = 340, zeroLine = false 
     <div style={{ height }} className="w-full">
       <ResponsiveContainer>
         <LineChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 4 }}>
-          <CartesianGrid stroke="#262b34" vertical={false} />
+          <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
           <XAxis dataKey="date" {...axis} tickFormatter={tick} minTickGap={40} />
           <YAxis {...axis} width={64} tickFormatter={fmt} domain={["auto", "auto"]} />
-          {zeroLine && <ReferenceLine y={0} stroke="#8a93a3" />}
+          {zeroLine && <ReferenceLine y={0} stroke="var(--chart-axis)" />}
           <Tooltip
             contentStyle={tipStyle}
             labelFormatter={(d) => longDate(String(d))}
@@ -67,11 +67,11 @@ export function YearBars({ rows, bars, format }: {
     <div style={{ height: 320 }} className="w-full">
       <ResponsiveContainer>
         <BarChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 4 }} barGap={2}>
-          <CartesianGrid stroke="#262b34" vertical={false} />
+          <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
           <XAxis dataKey="year" {...axis} />
           <YAxis {...axis} width={64} tickFormatter={fmt} />
-          <ReferenceLine y={0} stroke="#8a93a3" />
-          <Tooltip contentStyle={tipStyle} cursor={{ fill: "#ffffff0a" }} formatter={(v, name) => [v == null ? "–" : fmt(Number(v)), String(name)]} />
+          <ReferenceLine y={0} stroke="var(--chart-axis)" />
+          <Tooltip contentStyle={tipStyle} cursor={{ fill: "var(--hover)" }} formatter={(v, name) => [v == null ? "–" : fmt(Number(v)), String(name)]} />
           <Legend wrapperStyle={{ fontSize: 13 }} />
           {bars.map((b) => (
             <Bar key={b.key} dataKey={b.key} fill={b.color} radius={[3, 3, 0, 0]} maxBarSize={36} isAnimationActive={false} />
@@ -89,16 +89,16 @@ export function BacktestChart({ days }: { days: { date: string; ret: number; var
     <div style={{ height: 260 }} className="w-full">
       <ResponsiveContainer>
         <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 4 }} barCategoryGap={0}>
-          <CartesianGrid stroke="#262b34" vertical={false} />
+          <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
           <XAxis dataKey="date" {...axis} tickFormatter={dayDate} minTickGap={48} />
           <YAxis {...axis} width={52} tickFormatter={(v) => pct(Number(v), 0)} />
-          <ReferenceLine y={0} stroke="#8a93a3" />
+          <ReferenceLine y={0} stroke="var(--chart-axis)" />
           <Tooltip contentStyle={tipStyle} labelFormatter={(d) => longDate(String(d))}
             formatter={(v, name) => [pct(Number(v), 2), name === "ret" ? "Day's return" : "99% VaR limit"]} />
           <Bar dataKey="ret" isAnimationActive={false}>
-            {rows.map((r) => <Cell key={r.date} fill={r.breach ? "#f0645a" : "#5b6475"} />)}
+            {rows.map((r) => <Cell key={r.date} fill={r.breach ? "var(--color-down)" : "var(--bar-neutral)"} />)}
           </Bar>
-          <Line dataKey="limit" stroke="#d28e05" dot={false} strokeWidth={1.5} isAnimationActive={false} />
+          <Line dataKey="limit" stroke="var(--c-gold)" dot={false} strokeWidth={1.5} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>
