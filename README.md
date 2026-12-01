@@ -1,15 +1,17 @@
-# Underwrite
+# House Doctor
+
+**A checkup for every investment.** Every rental property and portfolio gets a 0–100 health score (Healthy / Stable / Watch / Critical) with the findings behind it, vital signs, stress tests and a prognosis from simulated futures.
 
 **Know what can go wrong before you put money in.** Rental properties, stocks, funds and crypto, analyzed the way
 professional risk teams do it: real data, stress tests through real crises, and thousands of simulated futures.
 
 | Tool | What it does |
 |---|---|
-| **Rental analyzer** (`/analyze`) | Any US ZIP: cash flow, returns, financing options, year-one taxes, 10-year projection, six stress tests, 4,000 simulated futures |
-| **Markets** (`/markets`) | All ~28,000 ZIP codes underwritten at this week's mortgage rate and ranked: where does a typical rental still cash flow? Filter by state, price, down payment |
-| **Portfolio risk** (`/portfolio`) | Stocks, ETFs, crypto: 1-day Value at Risk (95/99%), expected shortfall, 7 historical crisis replays, risk contribution, look-through sector exposure, a Basel/Kupiec VaR backtest, PDF export |
-| **Compare** (`/compare`) | Same cash and years: a rental vs. the S&P 500, Nasdaq-100, 60/40, bonds, gold or your own mix; typical, bad and good outcomes and the chance of a loss |
-| **My deals** (`/deals`) | Saved rental deals side by side |
+| **Property checkup** (`/analyze`) | Any US ZIP: cash flow, returns, financing options, year-one taxes, 10-year projection, six stress tests, 4,000 simulated futures |
+| **Market scan** (`/markets`) | All ~28,000 ZIP codes underwritten at this week's mortgage rate and ranked: where does a typical rental still cash flow? Filter by state, price, down payment |
+| **Portfolio checkup** (`/portfolio`) | Stocks, ETFs, crypto: 1-day Value at Risk (95/99%), expected shortfall, 7 historical crisis replays, risk contribution, look-through sector exposure, a Basel/Kupiec VaR backtest, PDF export |
+| **Second opinion** (`/compare`) | Same cash and years: a rental vs. the S&P 500, Nasdaq-100, 60/40, bonds, gold or your own mix; typical, bad and good outcomes and the chance of a loss |
+| **My patients** (`/deals`) | Saved rental deals side by side |
 
 ## Rental analyzer: what it produces for every deal
 
@@ -53,7 +55,7 @@ so check them for a real deal.
 ```bash
 npm install
 npm run dev     # http://localhost:3000
-npm test        # deal math, taxes, financing, simulation, portfolio risk engine, comparisons (31 tests)
+npm test        # deal math, taxes, financing, simulation, portfolio risk, comparisons, health scores (36 tests)
 ```
 
 ## Put it online
@@ -75,3 +77,13 @@ briefly unavailable.
 - Simplifications: taxes shown for year one only; fixed-rate mortgage, no refinancing, sale at the end of the hold.
 
 For research and education. Not financial advice; verify every number before buying a property.
+
+## Health scores
+
+`lib/health.ts` turns the existing metrics into one 0–100 score with plain-language findings.
+- **Property**: cash flow vs. rent (25), DSCR (15), break-even occupancy (15), simulated chance of a loss (30),
+  the ZIP's 2008 crash (15), and rent-to-price as an area-risk signal (15). The Market scan has no simulation, so
+  its scores use the other parts only.
+- **Portfolio**: 1-day 95% VaR (25), max drawdown (20), effective number of holdings (20), worst historical crisis
+  (20), and the VaR backtest zone (15).
+Grades: 75+ Healthy, 55–74 Stable, 35–54 Watch, under 35 Critical.

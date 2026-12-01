@@ -89,7 +89,8 @@ export default function Compare() {
   return (
     <div className="space-y-6">
       <section>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Where should the money go?</h1>
+        <span className="eyebrow">Second opinion</span>
+        <h1 className="mt-1 text-4xl font-bold sm:text-5xl">Where should the money go?</h1>
         <p className="mt-2 max-w-3xl text-lg text-sub">Same cash, same number of years. Each option is simulated 3,000 times from real data, so you see the likely result, the bad case, the good case and the chance of losing money, side by side.</p>
       </section>
 

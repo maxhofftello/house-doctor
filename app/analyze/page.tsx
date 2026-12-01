@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { EquityChart, HistoryChart, OutcomeHistogram } from "@/components/charts";
+import { Findings, Gauge, Head, Monitor } from "@/components/clinic";
+import { dealHealth } from "@/lib/health";
 import { DEFAULTS, type Inputs, areaDefaults, financingOptions, metrics, project, simulate, stressTests, taxPicture } from "@/lib/deal";
 import { type ZipData, loadRates, loadZip } from "@/lib/data";
 import { compact, money, pct, signedMoney, signedPct } from "@/lib/format";
@@ -82,7 +84,8 @@ function Analyze() {
               className="num w-24 rounded-md border border-line bg-surface px-2 py-1 text-sm outline-none focus:border-accent" />
             <button className="text-sm text-sub hover:text-fg">Change ZIP</button>
           </form>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+          <span className="eyebrow mt-4">Property checkup</span>
+          <h1 className="mt-1 text-4xl font-bold sm:text-5xl">
             {zip ? <>{zip.city || "ZIP"} {zip.zip}<span className="text-sub">, {zip.state}</span></> : zipParam ? `ZIP ${zipParam}` : name}
           </h1>
           {zip ? <p className="text-sm text-sub">{zip.county}{zip.metro ? ` · ${zip.metro}` : ""}</p>
@@ -108,7 +111,7 @@ function Analyze() {
                 setSavedMsg("Saved to My deals");
                 if (!savedId) router.replace(`/analyze?${zipParam ? `zip=${zipParam}&` : ""}id=${id}`);
               }}
-              className="mt-3 w-full rounded-lg bg-accent px-4 py-2 font-semibold text-bg"
+              className="mt-3 w-full rounded-xl bg-accent px-4 py-2.5 font-semibold text-white"
             >Save deal</button>
             {savedMsg && <p className="mt-2 text-sm text-up" role="status">{savedMsg} · <Link href="/deals" className="underline">compare deals</Link></p>}
           </div>
@@ -131,7 +134,7 @@ function ZipPrompt() {
       <h1 className="text-3xl font-semibold tracking-tight">Where is the property?</h1>
       <div className="flex gap-2">
         <input value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, "").slice(0, 5))} inputMode="numeric" placeholder="ZIP code" aria-label="ZIP code" className="num w-full rounded-lg border border-line bg-surface px-4 py-3 text-lg outline-none focus:border-accent" />
-        <button disabled={zip.length !== 5} className="rounded-lg bg-accent px-5 font-semibold text-bg disabled:opacity-40">Analyze</button>
+        <button disabled={zip.length !== 5} className="rounded-lg bg-accent px-5 font-semibold text-white disabled:opacity-40">Analyze</button>
       </div>
     </form>
   );
@@ -150,7 +153,7 @@ function MarketChips({ z, rate }: { z: ZipData; rate: { rate30: number; date: st
 
 function Chip({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="rounded-lg border border-line bg-surface px-3 py-2">
+    <div className="rounded-xl border border-line bg-surface px-3.5 py-2.5">
       <span className="block text-xs text-muted">{label}</span>
       <b className="num font-semibold">{value}</b> <span className="num text-xs text-sub">{sub}</span>
     </div>
@@ -168,8 +171,8 @@ const GROUPS: { title: string; fields: [keyof Inputs, string, "$" | "%" | "yr", 
 
 function Assumptions({ inputs, set, src }: { inputs: Inputs; set: (k: keyof Inputs) => (v: number) => void; src: Src }) {
   return (
-    <div className="space-y-4 rounded-xl border border-line bg-surface p-4">
-      <h2 className="font-semibold">Assumptions <span className="text-sm font-normal text-muted">(edit anything)</span></h2>
+    <div className="space-y-4 rounded-2xl border border-line bg-surface p-5">
+      <div><span className="eyebrow">Patient intake</span><h2 className="mt-1 text-lg font-bold">Assumptions <span className="text-sm font-normal text-muted">(edit anything)</span></h2></div>
       {GROUPS.map((g) => (
         <fieldset key={g.title} className="space-y-2">
           <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">{g.title}</legend>
@@ -212,12 +215,8 @@ function Results({ i, zip }: { i: Inputs; zip: ZipData | null }) {
   const tax = useMemo(() => taxPicture(i, bracket), [i, bracket]);
   const financing = useMemo(() => financingOptions(i, zip?.valueVol ?? null), [i, zip]);
 
-  const verdict =
-    cf < 0 ? { label: "Negative cash flow", tone: "red", text: "You'd pay to own this every month. It only works if prices rise." }
-    : sim.pLoss > 0.3 ? { label: "High risk", tone: "orange", text: "It cash flows on paper, but too many realistic futures lose money." }
-    : m.cashOnCash >= 0.08 && sim.pLoss < 0.1 && m.dscr >= 1.25 ? { label: "Strong deal", tone: "green", text: "Solid cash return with room for things to go wrong." }
-    : { label: "Thin margins", tone: "yellow", text: "It works, but there isn't much cushion if things go wrong." };
-  const toneCls = { red: "border-down/40 bg-down/10 text-down", orange: "border-orange/40 bg-orange/10 text-orange", green: "border-up/40 bg-up/10 text-up", yellow: "border-warn/40 bg-warn/10 text-warn" }[verdict.tone];
+  const health = useMemo(() => dealHealth({ cashFlow: cf, rent: i.rent + i.otherIncome, dscr: m.dscr, breakEven: m.breakEvenOccupancy, pLoss: sim.pLoss, crashDrop: zip?.crash2008?.drop ?? null, rentRatio: i.rent / i.price }), [cf, i, m, sim, zip]);
+  const st = (good: boolean, bad: boolean): "ok" | "warn" | "bad" => (bad ? "bad" : good ? "ok" : "warn");
 
   const valueGain = p.sale.price - i.price - p.sale.costs;
   const paydown = p.loan - p.sale.payoff;
@@ -225,33 +224,35 @@ function Results({ i, zip }: { i: Inputs; zip: ZipData | null }) {
   const upfront = p.cashInvested;
 
   return (
-    <div className="space-y-8">
-      <section className={`rounded-2xl border p-5 ${toneCls}`}>
-        <span className="text-sm font-semibold uppercase tracking-wide">{verdict.label}</span>
-        <p className="mt-2 text-xl font-semibold leading-snug text-fg sm:text-2xl">
-          {cf >= 0 ? "Puts" : "Costs you"} <span className={cf >= 0 ? "text-up" : "text-down"}>{money(Math.abs(cf))}/month</span> {cf >= 0 ? "in your pocket" : "out of pocket"}.
-          Over {i.holdYears} years: {signedMoney(p.totalProfit)} total ({p.irr != null ? `${pct(p.irr)} a year` : "no positive return"}).
-          In {sim.runs.toLocaleString()} simulated futures it loses money <span className={sim.pLoss > 0.2 ? "text-down" : ""}>{pct(sim.pLoss, 0)}</span> of the time.
-        </p>
-        <p className="mt-1 text-sm text-sub">{verdict.text}</p>
+    <div className="space-y-12">
+      <section className="grid items-center gap-6 rounded-3xl border border-line bg-surface p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:p-8">
+        <div className="flex justify-center"><Gauge health={health} /></div>
+        <div className="min-w-0">
+          <span className="eyebrow">Diagnosis</span>
+          <p className="mt-2 font-display text-2xl font-bold leading-tight tracking-tight sm:text-[28px]">
+            {cf >= 0 ? "Puts" : "Costs you"} <span style={{ color: cf >= 0 ? "var(--color-up)" : "var(--color-down)" }}>{money(Math.abs(cf))}/month</span> {cf >= 0 ? "in your pocket" : "out of pocket"},
+            {" "}{signedMoney(p.totalProfit)} over {i.holdYears} years.
+          </p>
+          <div className="mt-4"><Findings items={health.findings} /></div>
+        </div>
       </section>
 
-      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3">
-        <Tile label="Cash on cash" value={pct(m.cashOnCash)} tip="Yearly cash flow ÷ the cash you put in. 8%+ is generally considered good." good={m.cashOnCash >= 0.08} bad={m.cashOnCash < 0} />
-        <Tile label="Cap rate" value={pct(m.capRate)} tip="Yearly income after expenses (before the mortgage) ÷ price. Compares properties regardless of financing." />
-        <Tile label="DSCR" value={Number.isFinite(m.dscr) ? m.dscr.toFixed(2) : "–"} tip="Debt service coverage: income after expenses ÷ mortgage. Lenders usually want 1.25+." good={m.dscr >= 1.25} bad={m.dscr < 1} />
-        <Tile label="Break-even occupancy" value={pct(m.breakEvenOccupancy, 0)} tip="How full the property must be just to cover costs and the mortgage. Lower is safer." good={m.breakEvenOccupancy < 0.85} bad={m.breakEvenOccupancy > 1} />
-        <Tile label="1% rule" value={pct(m.onePercent, 2)} tip="Monthly rent ÷ price. A quick screen: 1%+ usually cash flows; under 0.7% rarely does." good={m.onePercent >= 0.01} bad={m.onePercent < 0.006} />
-        <Tile label="Cash to buy" value={money(upfront)} tip="Down payment + closing costs + upfront repairs." />
-      </section>
+      <Monitor vitals={[
+        { label: "Cash flow", value: signedMoney(cf), sub: "per month", status: st(cf > 0.05 * i.rent, cf < 0) },
+        { label: "Cash on cash", value: pct(m.cashOnCash), sub: "yearly, on cash in", status: st(m.cashOnCash >= 0.08, m.cashOnCash < 0), tip: "Yearly cash flow ÷ the cash you put in. 8%+ is generally considered good." },
+        { label: "Cap rate", value: pct(m.capRate), sub: "before the mortgage", status: st(m.capRate >= 0.06, m.capRate < 0.04), tip: "Yearly income after expenses (before the mortgage) ÷ price." },
+        { label: "DSCR", value: Number.isFinite(m.dscr) ? m.dscr.toFixed(2) : "–", sub: "lenders want 1.25+", status: st(m.dscr >= 1.25, m.dscr < 1), tip: "Debt service coverage: income after expenses ÷ mortgage." },
+        { label: "Break-even", value: pct(m.breakEvenOccupancy, 0), sub: "occupancy needed", status: st(m.breakEvenOccupancy < 0.85, m.breakEvenOccupancy > 1), tip: "How full the property must be just to cover costs and the mortgage." },
+        { label: "Cash to buy", value: money(upfront), sub: "down + closing + repairs", status: "ok" },
+      ]} />
 
       <section>
-        <h2 className="text-lg font-semibold">Where the rent goes each month</h2>
+        <Head eyebrow="Circulation" title="Where the rent goes each month" />
         <Waterfall m={m.monthly} />
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold">The next {i.holdYears} years</h2>
+        <Head eyebrow="Outlook" title={`The next ${i.holdYears} years`} sub="Rent growth, loan paydown, appreciation and a sale at the end." />
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <Box label="Total profit after selling" value={signedMoney(p.totalProfit)} sub={`on ${money(upfront)} invested`} />
           <Box label="Return per year (IRR)" value={p.irr != null ? pct(p.irr) : "–"} sub="includes the sale" />
@@ -267,7 +268,7 @@ function Results({ i, zip }: { i: Inputs; zip: ZipData | null }) {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold">Financing options</h2>
+        <Head eyebrow="Treatment options" title="Different ways to finance it" />
         <p className="mt-1 text-sm text-sub">The same property with different loans. More borrowing means less cash in and a higher return when things go well, but more risk when they don&apos;t.</p>
         <div className="mt-3 overflow-x-auto">
           <table className="num w-full min-w-[620px] text-sm">
@@ -295,7 +296,7 @@ function Results({ i, zip }: { i: Inputs; zip: ZipData | null }) {
 
       <section>
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-lg font-semibold">Year-one taxes</h2>
+          <Head eyebrow="Taxes" title="Year-one tax picture" />
           <label className="flex items-center gap-2 text-sm text-sub">Your tax bracket
             <select value={bracket} onChange={(e) => setBracket(Number(e.target.value))} className="rounded-md border border-line bg-bg px-2 py-1">
               {[10, 12, 22, 24, 32, 35, 37].map((b) => <option key={b} value={b}>{b}%</option>)}
@@ -322,7 +323,7 @@ function Results({ i, zip }: { i: Inputs; zip: ZipData | null }) {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold">Stress tests</h2>
+        <Head eyebrow="Stress tests" title="What happens when things go wrong" />
         <p className="mt-1 text-sm text-sub">The same deal when one thing goes wrong. &quot;Cash to add&quot; is the most you&apos;d have to pay in from your own pocket.</p>
         <div className="mt-3 overflow-x-auto">
           <table className="num w-full min-w-[620px] text-sm">
@@ -346,7 +347,7 @@ function Results({ i, zip }: { i: Inputs; zip: ZipData | null }) {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold">{sim.runs.toLocaleString()} possible futures</h2>
+        <Head eyebrow="Prognosis" title={`${sim.runs.toLocaleString()} possible futures`} />
         <p className="mt-1 text-sm text-sub">
           Prices move with {zip?.valueVol != null ? `this ZIP's real historical volatility (${pct(zip.valueVol, 0)} a year)` : "typical housing volatility"}, and bad years cluster like real housing cycles. Rent growth, vacancy and surprise repairs vary every year.
         </p>
@@ -362,7 +363,7 @@ function Results({ i, zip }: { i: Inputs; zip: ZipData | null }) {
 
       {zip && zip.valueHistory.length > 0 && (
         <section>
-          <h2 className="text-lg font-semibold">The market in {zip.city || zip.zip}</h2>
+          <Head eyebrow="Medical history" title={`The market in ${zip.city || zip.zip}`} />
           <div className="mt-3 grid gap-6 lg:grid-cols-2">
             <div>
               <h3 className="text-sm text-sub">Typical home value</h3>

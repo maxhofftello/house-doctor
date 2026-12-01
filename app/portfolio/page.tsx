@@ -20,7 +20,8 @@ export default function RiskHome() {
   return (
     <div className="space-y-10">
       <section className="max-w-3xl">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Portfolio risk</h1>
+        <span className="eyebrow">Portfolio checkup</span>
+        <h1 className="mt-1 text-4xl font-bold sm:text-5xl">How healthy is your portfolio?</h1>
         <p className="mt-2 text-lg text-sub">
           Enter any portfolio and get the risk report a bank&apos;s risk team would run: Value at Risk, stress tests through
           seven real crises, what drives your risk, sector exposure, and a regulatory-style test of the model itself.
@@ -34,7 +35,7 @@ export default function RiskHome() {
         >
           <h2 className="text-lg font-semibold">New portfolio</h2>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. My Robinhood account" aria-label="Portfolio name" className="w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-base outline-none focus:border-accent" />
-          <button disabled={!name.trim()} className="rounded-lg bg-accent px-4 py-2 font-semibold text-bg disabled:opacity-40">Create and add holdings</button>
+          <button disabled={!name.trim()} className="rounded-xl bg-accent px-4 py-2.5 font-semibold text-white disabled:opacity-40">Create and add holdings</button>
         </form>
         <div>
           <h2 className="text-lg font-semibold">Or start from an example</h2>

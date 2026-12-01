@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 import { BacktestChart, TimeChart, thin } from "@/components/market-charts";
+import { Findings, Gauge, Monitor } from "@/components/clinic";
+import { portfolioHealth } from "@/lib/health";
 import { TickerPicker } from "@/components/ticker-picker";
 import { PALETTE, money, num, pct, signedPct } from "@/lib/market-format";
 import { align } from "@/lib/metrics";
@@ -83,7 +85,7 @@ function Workspace({ p, setP }: { p: Portfolio; setP: (p: Portfolio) => void }) 
             onChange={(e) => setP({ ...p, name: e.target.value.replace(/\n/g, " ") })}
             onInput={(e) => { const el = e.currentTarget; el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }}
             className="mt-1 block w-full resize-none overflow-hidden bg-transparent text-3xl font-semibold leading-tight tracking-tight outline-none sm:text-4xl" />
-          <p className="text-sm text-sub">Risk report · {new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</p>
+          <p className="text-sm text-sub">Portfolio checkup · {new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</p>
         </div>
         <div className="flex items-center gap-2 print:hidden">
           <div className="flex rounded-lg border border-line p-0.5 text-sm" role="group" aria-label="Lookback">
@@ -147,23 +149,39 @@ function Report({ a, holdings, profiles, lookback, shock, setShock }: { a: Analy
   const hypo = marketShock(holdings, a.betas, shock / 100);
   const color = (s: string) => PALETTE[holdings.findIndex((h) => h.symbol === s) % PALETTE.length];
   const growth = thin(r.series.map((x) => ({ date: x.date, Portfolio: Math.round(x.value) })), 400);
+  const sectorTotals: Record<string, number> = {};
+  for (const h of holdings) {
+    const pr = profiles.find((x) => x.symbol === h.symbol);
+    const sum = pr ? Object.values(pr.sectors).reduce((x, y) => x + y, 0) : 0;
+    if (pr) for (const [k, v] of Object.entries(pr.sectors)) sectorTotals[k] = (sectorTotals[k] ?? 0) + (h.amount / r.total) * (v / (sum || 1));
+  }
+  const topSector = profiles.length ? Math.max(0, ...Object.values(sectorTotals)) : null;
+  const health = portfolioHealth({ var95Pct: r.var95 / r.total, maxDrawdown: r.maxDrawdown, effectiveN: r.effectiveN, topSector, zone: backtest?.zone ?? null, worstCrashPct: worstCrash?.pct ?? null });
 
   return (
     <div className="space-y-10">
-      <section>
-        <h2 className="text-2xl font-semibold leading-snug tracking-tight sm:text-3xl">
-          On a bad day (1 in 20) this {money(r.total)} portfolio loses about {money(r.var95)}.
-          {worstCrash && <> A repeat of the {worstCrash.name.replace(/^\d{4}(–\d{2})? /, "")} would cost about {money(-worstCrash.loss)} ({signedPct(worstCrash.pct, 0)}).</>}
-        </h2>
-        <p className="mt-2 text-sm text-sub">Based on {r.lookbackDays} trading days, {fmt(r.from)} – {fmt(r.to)} ({lookback} lookback), applying today&apos;s holdings to every past day.</p>
-        <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
-          <Fig label="1-day VaR 95%" value={money(r.var95)} sub={pct(r.var95 / r.total)} tip="Value at Risk: about 1 trading day in 20 loses at least this much." />
-          <Fig label="1-day VaR 99%" value={money(r.var99)} sub={pct(r.var99 / r.total)} tip="About 1 trading day in 100 loses at least this much." />
-          <Fig label="Expected shortfall" value={money(r.es95)} sub="avg of worst 5%" tip="When a 1-in-20 bad day does happen, the average loss on those days. Captures how bad the bad days get." />
-          <Fig label="Volatility" value={pct(r.volatility)} sub="per year" tip="How much the value swings: a typical year lands within about ± this of its average." />
-          <Fig label="Beta to S&P 500" value={num(r.beta)} sub={r.beta != null ? (r.beta > 1.1 ? "more than market" : r.beta < 0.9 ? "less than market" : "like the market") : ""} tip="Moves this much for each 1% move in the S&P 500." />
-          <Fig label="Worst drawdown" value={pct(r.maxDrawdown)} sub={`in ${lookback}`} tip="Biggest fall from a high point to a low point within the lookback." />
+      <section className="grid items-center gap-6 rounded-3xl border border-line bg-surface p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:p-8">
+        <div className="flex justify-center"><Gauge health={health} /></div>
+        <div className="min-w-0">
+          <span className="eyebrow">Diagnosis</span>
+          <p className="mt-2 font-display text-2xl font-bold leading-tight tracking-tight sm:text-[28px]">
+            On a bad day (1 in 20) this {money(r.total)} portfolio loses about {money(r.var95)}.
+            {worstCrash && <> A repeat of the {worstCrash.name.replace(/^\d{4}(–\d{2})? /, "")} would cost {money(-worstCrash.loss)}.</>}
+          </p>
+          <div className="mt-4"><Findings items={health.findings} /></div>
+          <p className="mt-3 text-xs text-muted">Based on {r.lookbackDays} trading days, {fmt(r.from)} – {fmt(r.to)} ({lookback} lookback), applying today&apos;s holdings to every past day.</p>
         </div>
+      </section>
+
+      <section>
+        <Monitor vitals={[
+          { label: "1-day VaR 95%", value: money(r.var95), sub: `${pct(r.var95 / r.total)} · 1 day in 20`, status: r.var95 / r.total > 0.025 ? "bad" : r.var95 / r.total > 0.015 ? "warn" : "ok", tip: "Value at Risk: about 1 trading day in 20 loses at least this much." },
+          { label: "1-day VaR 99%", value: money(r.var99), sub: `${pct(r.var99 / r.total)} · 1 day in 100`, status: r.var99 / r.total > 0.04 ? "bad" : r.var99 / r.total > 0.025 ? "warn" : "ok", tip: "About 1 trading day in 100 loses at least this much." },
+          { label: "Expected shortfall", value: money(r.es95), sub: "average of the worst 5%", status: "ok", tip: "When a 1-in-20 bad day does happen, the average loss on those days." },
+          { label: "Volatility", value: pct(r.volatility), sub: "per year", status: r.volatility > 0.3 ? "bad" : r.volatility > 0.18 ? "warn" : "ok" },
+          { label: "Beta", value: num(r.beta), sub: "vs S&P 500", status: r.beta != null && r.beta > 1.3 ? "warn" : "ok" },
+          { label: "Worst drawdown", value: pct(r.maxDrawdown), sub: `in ${lookback}`, status: r.maxDrawdown < -0.35 ? "bad" : r.maxDrawdown < -0.2 ? "warn" : "ok" },
+        ]} />
         <Explain>
           <p><b>Value at Risk (VaR)</b> is the standard number risk teams report: &quot;on 95% of days we lose less than this.&quot; It is measured here by <b>historical simulation</b>: today&apos;s holdings are applied to every day in the lookback and the 5th-worst percentile is taken. The 10-day 99% VaR banks report to regulators would be about {money(r.var10d99)} (1-day × √10).</p>
           <p>VaR says nothing about <i>how bad</i> the worst days get. That&apos;s why <b>expected shortfall</b> exists, and why regulators have shifted toward it. For comparison, the bell-curve (parametric) VaR is {money(r.paramVar95)}; if it&apos;s lower than the historical number, real returns have fatter tails than a bell curve assumes.</p>
@@ -172,7 +190,8 @@ function Report({ a, holdings, profiles, lookback, shock, setShock }: { a: Analy
       </section>
 
       <section>
-        <h2 className="text-xl font-semibold">Stress tests: today&apos;s portfolio through past crises</h2>
+        <span className="eyebrow">Stress tests</span>
+        <h2 className="mt-1 text-2xl font-bold">Today&apos;s portfolio through past crises</h2>
         <p className="mt-1 text-sm text-sub">Buy today&apos;s holdings at each crisis&apos;s peak and hold to its bottom. Gray marks show the S&P 500 over the same window.</p>
         <div className="mt-4 space-y-3">
           {stress.map((s) => {
@@ -207,7 +226,8 @@ function Report({ a, holdings, profiles, lookback, shock, setShock }: { a: Analy
 
       <section className="grid gap-10 lg:grid-cols-2">
         <div>
-          <h2 className="text-xl font-semibold">Where the risk comes from</h2>
+          <span className="eyebrow">Anatomy</span>
+          <h2 className="mt-1 text-2xl font-bold">Where the risk comes from</h2>
           <p className="mt-1 text-sm text-sub">Share of the money vs. share of the portfolio&apos;s ups and downs.</p>
           <div className="mt-4 space-y-3">
             {[...r.contributions].sort((x, y) => y.risk - x.risk).map((c) => (
@@ -228,7 +248,8 @@ function Report({ a, holdings, profiles, lookback, shock, setShock }: { a: Analy
 
       {backtest && (
         <section>
-          <h2 className="text-xl font-semibold">Model check: would this VaR have worked?</h2>
+          <span className="eyebrow">Lab results</span>
+          <h2 className="mt-1 text-2xl font-bold">Would this risk model have worked?</h2>
           <p className="mt-1 text-sm text-sub">
             Each day of the last year, VaR is estimated from the year before it, then compared with what actually happened. At 99% you&apos;d expect about {num(backtest.expected, 1)} breaches.
           </p>
@@ -250,7 +271,8 @@ function Report({ a, holdings, profiles, lookback, shock, setShock }: { a: Analy
       )}
 
       <section>
-        <h2 className="text-xl font-semibold">{money(r.total)} held through the lookback</h2>
+        <span className="eyebrow">History</span>
+        <h2 className="mt-1 text-2xl font-bold">{money(r.total)} held through the lookback</h2>
         <TimeChart rows={growth} lines={[{ key: "Portfolio", color: PALETTE[0] }]} format="money" height={260} />
       </section>
 
@@ -276,7 +298,8 @@ function Exposure({ holdings, profiles }: { holdings: Holding[]; profiles: Profi
   const top = rows(sectors)[0];
   return (
     <div>
-      <h2 className="text-xl font-semibold">Exposure</h2>
+      <span className="eyebrow">Exposure</span>
+      <h2 className="mt-1 text-2xl font-bold">What you actually own</h2>
       <p className="mt-1 text-sm text-sub">By asset class, and by sector looking through funds to what they hold.</p>
       {!profiles.length ? <p className="mt-4 text-sm text-muted">Loading…</p> : (
         <>

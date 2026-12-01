@@ -1,77 +1,49 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Light is the default (a clean financial-report look); dark follows the OS setting.
- * Every color in the app reads one of these, including the charts.
+ * House Doctor design system: a clinic, not a trading terminal.
+ * Clean white examination-room surfaces, navy ink, a deep scrub-teal brand color, a heartbeat red,
+ * and dark "patient monitor" panels for the vital signs. One look on every device.
  */
 @theme {
-  --color-bg: #f4f5f7;
+  --color-bg: #f3f6f7;
   --color-surface: #ffffff;
-  --color-elevated: #eef0f3;
-  --color-line: #e2e5ea;
-  --color-fg: #0d1117;
-  --color-sub: #4b5363;
-  --color-muted: #6b7382;
-  --color-accent: #0a7a50;
-  --color-accent-soft: #e6f4ee;
-  --color-up: #0a7a50;
-  --color-down: #c23a31;
-  --color-warn: #a86a00;
+  --color-elevated: #e9eff1;
+  --color-line: #dbe3e6;
+  --color-fg: #0b1b2b;
+  --color-sub: #43566a;
+  --color-muted: #6a7b8c;
+  --color-accent: #0f766e;
+  --color-accent-soft: #e2f3f0;
+  --color-up: #0e8a4f;
+  --color-down: #d1343a;
+  --color-warn: #b86e00;
   --color-orange: #c2560c;
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-pulse: #e5484d;
+  --color-monitor: #0b1b2b;
+  --color-monitor-line: #1c3247;
+  --color-screen: #5eead4;
+  --font-sans: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Schibsted Grotesk Variable", "Onest Variable", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }
 
 :root {
   color-scheme: light;
-  /* chart + series colors (validated categorical palette, light steps) */
-  --c-blue: #257de0;
-  --c-orange: #f47230;
-  --c-teal: #00a383;
-  --c-gold: #d99400;
+  --c-blue: #2563c9;
+  --c-orange: #e8692e;
+  --c-teal: #0f9488;
+  --c-gold: #d08c00;
   --c-pink: #d9578f;
-  --c-green: #0a8a3e;
+  --c-green: #0e8a4f;
   --c-violet: #6a4ce2;
-  --c-red: #e04344;
-  --chart-grid: #e8ebef;
-  --chart-axis: #7a8291;
-  --bar-neutral: #b8bfca;
-  --hover: #0d11170a;
-  --shadow: 0 1px 2px #0d11170d, 0 1px 1px #0d111708;
-  --shadow-lg: 0 12px 32px -12px #0d111726, 0 2px 6px #0d11170d;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --color-bg: #0b0d11;
-    --color-surface: #13161c;
-    --color-elevated: #1a1e26;
-    --color-line: #252a33;
-    --color-fg: #eef1f5;
-    --color-sub: #a9b1be;
-    --color-muted: #8a93a3;
-    --color-accent: #34c483;
-    --color-accent-soft: #10291f;
-    --color-up: #34c483;
-    --color-down: #f0675d;
-    --color-warn: #e3a72c;
-    --color-orange: #f08a5d;
-    --c-blue: #338ced;
-    --c-orange: #e76624;
-    --c-teal: #00a888;
-    --c-gold: #d28e05;
-    --c-pink: #e24d8b;
-    --c-green: #0aac23;
-    --c-violet: #9887ef;
-    --c-red: #eb6263;
-    --chart-grid: #232831;
-    --chart-axis: #8a93a3;
-    --bar-neutral: #5b6475;
-    --hover: #ffffff0d;
-    --shadow: 0 0 0 transparent;
-    --shadow-lg: 0 12px 32px -12px #00000080;
-  }
+  --c-red: #d1343a;
+  --chart-grid: #e6ecee;
+  --chart-axis: #6a7b8c;
+  --bar-neutral: #b4c2ca;
+  --hover: #0b1b2b0a;
+  --shadow: 0 1px 2px #0b1b2b0f, 0 0 0 1px #0b1b2b05;
+  --shadow-lg: 0 18px 40px -18px #0b1b2b40, 0 2px 6px #0b1b2b0d;
 }
 
 html,
@@ -83,10 +55,16 @@ body {
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: "ss01", "cv11";
 }
 
-/* Cards lift slightly off the page. */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
 .bg-surface {
   box-shadow: var(--shadow);
 }
@@ -95,12 +73,51 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Section label: small caps-like tag with a dot, used above section headings. */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+.eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--color-pulse);
+}
+
+/* Heartbeat line that draws itself once. */
+@keyframes trace {
+  from { stroke-dashoffset: var(--len, 600); }
+  to { stroke-dashoffset: 0; }
+}
+.ecg {
+  stroke-dasharray: var(--len, 600);
+  animation: trace 2.4s ease-out both;
+}
+@keyframes blip {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.blip {
+  animation: blip 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ecg, .blip { animation: none; stroke-dasharray: none; }
+}
+
 input[type="number"]::-webkit-inner-spin-button {
-  opacity: 0.4;
+  opacity: 0.35;
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--color-accent) 25%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
 }
 
 :focus-visible {
@@ -108,20 +125,7 @@ input[type="number"]::-webkit-inner-spin-button {
   outline-offset: 2px;
 }
 
-/* Printed / saved-as-PDF reports: paper colors. */
 @media print {
-  :root {
-    color-scheme: light;
-    --color-bg: #ffffff;
-    --color-surface: #ffffff;
-    --color-elevated: #f3f4f6;
-    --color-line: #d1d5db;
-    --color-fg: #111827;
-    --color-sub: #374151;
-    --color-muted: #6b7280;
-    --shadow: none;
-  }
-  section {
-    break-inside: avoid;
-  }
+  :root { --shadow: none; }
+  section { break-inside: avoid; }
 }
