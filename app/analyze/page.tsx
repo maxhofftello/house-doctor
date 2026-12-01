@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { EquityChart, HistoryChart, OutcomeHistogram } from "@/components/charts";
-import { DEFAULTS, type Inputs, metrics, project, simulate, stressTests } from "@/lib/deal";
+import { DEFAULTS, type Inputs, areaDefaults, financingOptions, metrics, project, simulate, stressTests, taxPicture } from "@/lib/deal";
 import { type ZipData, loadRates, loadZip } from "@/lib/data";
 import { compact, money, pct, signedMoney, signedPct } from "@/lib/format";
 import { loadDeals, saveDeal } from "@/lib/saved";
@@ -49,7 +49,8 @@ function Analyze() {
       const price = z?.value ?? 300_000;
       const rent = z?.rent ?? Math.round(price * 0.007);
       const appreciation = z?.valueCagr != null ? Math.round(Math.min(4, Math.max(0, z.valueCagr * 100)) * 2) / 2 : DEFAULTS.appreciationPct;
-      setInputs({ ...DEFAULTS, price, rent, rate: r?.rate30 ?? 7, insurance: Math.round((price * 0.005) / 50) * 50, appreciationPct: appreciation });
+      const area = areaDefaults(price, rent);
+      setInputs({ ...DEFAULTS, price, rent, rate: r?.rate30 ?? 7, insurance: Math.round((price * 0.005) / 50) * 50, appreciationPct: appreciation, vacancyPct: area.vacancyPct, maintenancePct: area.maintenancePct });
       setSrc({
         price: z?.value ? "Zillow typical home value" : "example",
         rent: z?.rent ? (z.rentEstimated ? "estimate from local rent-to-price" : "Zillow typical rent") : "estimate",
@@ -57,6 +58,7 @@ function Analyze() {
         appreciationPct: z?.valueCagr != null ? `ZIP's ${firstYear(z)}–now average ${pct(z.valueCagr)}, capped at 4%` : "national long-run",
         insurance: "0.5% of price estimate",
         taxPct: "US average; check county",
+        ...(area.note ? { vacancyPct: area.note, maintenancePct: "raised for this area" } : {}),
       });
       setName(z ? `${z.city || "Rental"} ${z.zip}` : "My deal");
     })();
@@ -85,6 +87,9 @@ function Analyze() {
           </h1>
           {zip ? <p className="text-sm text-sub">{zip.county}{zip.metro ? ` · ${zip.metro}` : ""}</p>
             : zipParam ? <p className="text-sm text-down">No Zillow data for {zipParam}. Using example numbers; enter the property&apos;s price and rent below.</p> : null}
+          {zip?.rent && zip.value && (zip.rent > 15000 || (zip.value > 500000 && zip.rent / zip.value > 0.02)) && (
+            <p className="mt-1 text-sm text-[#e0a526]">Zillow&apos;s rent figure here looks unusual (often seasonal vacation rentals). Check real year-round listings and replace the rent below.</p>
+          )}
         </div>
         {zip && <MarketChips z={zip} rate={rateInfo} />}
       </section>
@@ -203,6 +208,9 @@ function Results({ i, zip }: { i: Inputs; zip: ZipData | null }) {
   const stress = useMemo(() => stressTests(i, zip?.crash2008?.drop ?? null), [i, zip]);
   const sim = useMemo(() => simulate(i, zip?.valueVol ?? null), [i, zip]);
   const cf = m.monthly.cashFlow;
+  const [bracket, setBracket] = useState(22);
+  const tax = useMemo(() => taxPicture(i, bracket), [i, bracket]);
+  const financing = useMemo(() => financingOptions(i, zip?.valueVol ?? null), [i, zip]);
 
   const verdict =
     cf < 0 ? { label: "Negative cash flow", tone: "red", text: "You'd pay to own this every month. It only works if prices rise." }
@@ -254,6 +262,61 @@ function Results({ i, zip }: { i: Inputs; zip: ZipData | null }) {
           <div className="text-sm">
             <h3 className="font-medium">Where the profit comes from</h3>
             <Split rows={[["Cash flow", cashFlowTotal], ["Paying down the loan", paydown], ["Price growth (after selling costs)", valueGain], ["Closing costs & repairs", -((i.price * i.closingPct) / 100 + i.rehab)]]} />
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-semibold">Financing options</h2>
+        <p className="mt-1 text-sm text-sub">The same property with different loans. More borrowing means less cash in and a higher return when things go well, but more risk when they don&apos;t.</p>
+        <div className="mt-3 overflow-x-auto">
+          <table className="num w-full min-w-[620px] text-sm">
+            <thead className="text-left text-muted">
+              <tr className="border-b border-line"><th className="py-2 pr-3 font-medium">Loan</th><th className="pr-3 font-medium">Cash to buy</th><th className="pr-3 font-medium">Cash flow /mo</th><th className="pr-3 font-medium">Cash on cash</th><th className="pr-3 font-medium">{i.holdYears}-yr IRR</th><th className="pr-3 font-medium">Chance of a loss</th></tr>
+            </thead>
+            <tbody>
+              {financing.map((f) => {
+                const current = f.downPct === i.downPct && f.termYears === i.termYears;
+                return (
+                  <tr key={f.label} className={`border-b border-line/60 ${current ? "bg-accent/5" : ""}`}>
+                    <td className="py-2 pr-3 font-medium">{f.label}{current && <span className="ml-2 text-xs text-accent">current</span>}</td>
+                    <td className="pr-3">{money(f.cashIn)}</td>
+                    <td className={`pr-3 ${f.cashFlow < 0 ? "text-down" : "text-up"}`}>{signedMoney(f.cashFlow)}</td>
+                    <td className="pr-3">{pct(f.cashOnCash)}</td>
+                    <td className="pr-3">{f.irr != null ? pct(f.irr) : "–"}</td>
+                    <td className={`pr-3 ${f.pLoss > 0.2 ? "text-down" : ""}`}>{pct(f.pLoss, 0)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="text-lg font-semibold">Year-one taxes</h2>
+          <label className="flex items-center gap-2 text-sm text-sub">Your tax bracket
+            <select value={bracket} onChange={(e) => setBracket(Number(e.target.value))} className="rounded-md border border-line bg-bg px-2 py-1">
+              {[10, 12, 22, 24, 32, 35, 37].map((b) => <option key={b} value={b}>{b}%</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="mt-3 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <Split rows={[["Rent collected", tax.rentalIncome], ["Operating expenses", -tax.operatingExpenses], ["Mortgage interest", -tax.mortgageInterest], ["Depreciation (on paper)", -tax.depreciation], ["Taxable rental income", tax.taxableIncome]]} />
+          <div className="rounded-xl border border-line bg-surface p-4 text-sm">
+            {tax.taxableIncome < 0 ? (
+              <>
+                <b className="text-base">A paper loss of {money(-tax.taxableIncome)}</b>
+                <p className="mt-1 text-sub">Depreciation lets you deduct {money(tax.depreciation)} a year without spending it. At a {bracket}% bracket that loss is worth up to <b className="text-up">{money(tax.taxEffect)}</b> in lower taxes, if you can use it.</p>
+                <p className="mt-2 text-xs text-muted">Rental losses are &quot;passive.&quot; Most owners can deduct up to $25,000 a year against a job&apos;s income, phasing out between $100K and $150K of income; otherwise losses carry forward. Depreciation is partly taxed back when you sell. Ask a tax professional.</p>
+              </>
+            ) : (
+              <>
+                <b className="text-base">Taxable profit of {money(tax.taxableIncome)}</b>
+                <p className="mt-1 text-sub">At a {bracket}% bracket that&apos;s about <b className="text-down">{money(-tax.taxEffect)}</b> in tax, less than the {money(tax.cashFlow)} of cash flow thanks to {money(tax.depreciation)} of depreciation.</p>
+              </>
+            )}
           </div>
         </div>
       </section>

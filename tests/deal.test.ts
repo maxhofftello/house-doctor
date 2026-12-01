@@ -63,3 +63,30 @@ describe("deal analysis", () => {
     expect(simulate(deal, 0.2, 800).pLoss).toBeGreaterThan(simulate(deal, 0.04, 800).pLoss);
   });
 });
+
+import { financingOptions, taxPicture } from "@/lib/deal";
+
+describe("taxes and financing", () => {
+  it("depreciates 80% of the price over 27.5 years and deducts interest", () => {
+    const t = taxPicture(deal, 22);
+    expect(t.depreciation).toBeCloseTo((300_000 * 0.8) / 27.5);
+    // year-one interest on $225k at 7% is a bit under 7% x 225k
+    expect(t.mortgageInterest).toBeGreaterThan(15_000);
+    expect(t.mortgageInterest).toBeLessThan(15_750);
+    expect(t.taxEffect).toBeCloseTo(-t.taxableIncome * 0.22);
+  });
+  it("more leverage means more cash-on-cash swing and more risk; all cash has no mortgage", () => {
+    const f = financingOptions(deal, 0.08);
+    const allCash = f.find((x) => x.downPct === 100)!;
+    expect(allCash.cashIn).toBeCloseTo(300_000 + 9_000);
+    expect(allCash.pLoss).toBeLessThanOrEqual(f[0].pLoss);
+    expect(f.find((x) => x.termYears === 15)!.cashFlow).toBeLessThan(f.find((x) => x.downPct === 25 && x.termYears === 30)!.cashFlow);
+  });
+});
+
+import { areaDefaults } from "@/lib/deal";
+it("raises vacancy and maintenance where rent is very high relative to price", () => {
+  expect(areaDefaults(300_000, 2_000).vacancyPct).toBe(5);
+  expect(areaDefaults(100_000, 1_300).vacancyPct).toBe(8);
+  expect(areaDefaults(52_000, 1_300).maintenancePct).toBe(15);
+});

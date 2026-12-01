@@ -285,7 +285,8 @@ export function simulate(i: Inputs, priceVol: number | null, runs = 4000, seed =
       appreciation.push(Math.max(-0.35, prev));
       rentGrowth.push(Math.max(-0.1, i.rentGrowthPct / 100 + 0.025 * normal()));
       vacancy.push(Math.min(0.5, Math.max(0, i.vacancyPct / 100 + (i.vacancyPct / 100) * 1.2 * normal())));
-      extraCost.push(next() < 0.12 ? i.price * (0.01 + 0.02 * next()) : 0);
+      // A roof or furnace costs about the same whatever the house is worth, so repairs have a dollar floor.
+      extraCost.push(next() < 0.12 ? Math.max(i.price * (0.01 + 0.02 * next()), 4_000 + 8_000 * next()) : 0);
     }
     const p = project(i, { appreciation, rentGrowth, vacancy, extraCost });
     profits.push(p.totalProfit);
@@ -328,4 +329,69 @@ function money(x: number) {
 }
 function pctStr(x: number) {
   return `${x < 0 ? "−" : ""}${Math.abs(Math.round(x * 100))}%`;
+}
+
+// ------------------------------------------------------------------ taxes (year one)
+
+export type TaxPicture = {
+  rentalIncome: number;
+  operatingExpenses: number;
+  mortgageInterest: number;
+  depreciation: number;
+  taxableIncome: number; // negative = a "paper loss"
+  taxEffect: number; // + saves tax (if the loss is usable), - owes tax
+  cashFlow: number;
+};
+
+/**
+ * Year-one tax picture for a US residential rental. The building (not the land) is depreciated over
+ * 27.5 years; mortgage interest and operating expenses are deductible. Whether a loss can offset other
+ * income depends on passive-activity rules, which the UI explains.
+ */
+export function taxPicture(i: Inputs, bracketPct: number, buildingShare = 0.8): TaxPicture {
+  const m = monthly(i);
+  const loan = i.price * (1 - i.downPct / 100);
+  const principal = loan - balanceAfter(loan, i.rate, i.termYears, 12);
+  const mortgageInterest = m.mortgage * 12 - principal;
+  const depreciation = ((i.price + i.rehab) * buildingShare) / 27.5;
+  const rentalIncome = m.effectiveIncome * 12;
+  // Big-repair reserve is savings, not a deductible expense until spent.
+  const operatingExpenses = (m.operatingExpenses - m.capex) * 12;
+  const taxableIncome = rentalIncome - operatingExpenses - mortgageInterest - depreciation;
+  return {
+    rentalIncome, operatingExpenses, mortgageInterest, depreciation, taxableIncome,
+    taxEffect: -taxableIncome * (bracketPct / 100),
+    cashFlow: m.cashFlow * 12,
+  };
+}
+
+// ------------------------------------------------------------------ financing options
+
+export type FinancingOption = { label: string; downPct: number; termYears: number; cashIn: number; cashFlow: number; cashOnCash: number; irr: number | null; pLoss: number };
+
+/** The same property under different down payments and loan terms. */
+export function financingOptions(i: Inputs, priceVol: number | null): FinancingOption[] {
+  const combos: [number, number][] = [[20, 30], [25, 30], [25, 15], [50, 30], [100, 30]];
+  return combos.map(([downPct, termYears]) => {
+    const x = { ...i, downPct, termYears };
+    const m = metrics(x);
+    const p = project(x);
+    return {
+      label: downPct === 100 ? "All cash" : `${downPct}% down, ${termYears}-yr`,
+      downPct, termYears, cashIn: m.cashInvested, cashFlow: m.monthly.cashFlow, cashOnCash: m.cashOnCash, irr: p.irr,
+      pLoss: simulate(x, priceVol, 1000).pLoss,
+    };
+  });
+}
+
+/**
+ * Standard assumptions, raised for areas where rent is very high relative to price. A high
+ * rent-to-price ratio usually means more turnover, missed rent and older homes that cost more to keep
+ * up, so underwriters budget more for vacancy and maintenance there.
+ */
+export function areaDefaults(price: number, rent: number): { vacancyPct: number; maintenancePct: number; note: string | null } {
+  const ratio = rent / price;
+  if (ratio >= 0.018) return { vacancyPct: 12, maintenancePct: 15, note: "raised: very high rent-to-price areas usually see more vacancy, missed rent and repairs" };
+  if (ratio >= 0.012) return { vacancyPct: 8, maintenancePct: 11, note: "raised: high rent-to-price areas usually see more vacancy and repairs" };
+  return { vacancyPct: DEFAULTS.vacancyPct, maintenancePct: DEFAULTS.maintenancePct, note: null };
 }
