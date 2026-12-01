@@ -1,0 +1,13 @@
+{
+ "zips": 28023,
+ "withRent": 8355,
+ "withEstimatedRent": 19668,
+ "valuesThrough": "2026-10",
+ "rentsThrough": "2026-10",
+ "ratesThrough": "2026-11-25",
+ "sources": [
+  "Zillow Home Value Index (ZHVI)",
+  "Zillow Observed Rent Index (ZORI)",
+  "Freddie Mac PMMS"
+ ]
+}
